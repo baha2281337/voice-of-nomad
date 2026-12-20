@@ -32,6 +32,13 @@
                                     <h3>{{ item.title }}</h3>
                                     <p class="feed-description">{{ item.description|truncatechars:180 }}</p>
                                     <time datetime="{{ item.created_at|date:'c' }}">Отправлено {{ item.created_at|date:'j E Y, H:i' }}</time>
+                                    {% for reply in item.official_replies.all %}
+                                        <div class="official-reply">
+                                            <strong>Ответ администрации</strong>
+                                            <p>{{ reply.body|linebreaksbr }}</p>
+                                            <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:'j E Y, H:i' }}</time>
+                                        </div>
+                                    {% endfor %}
                                 </div>
                                 {% if item.status == 'new' %}<span class="status status-new"><span></span>{{ item.get_status_display }}</span>
                                 {% elif item.status == 'resolved' %}<span class="status status-done"><span></span>{{ item.get_status_display }}</span>

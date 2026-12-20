@@ -504,6 +504,9 @@ select.text-input { appearance: auto; }
 .staff-status-form { display: grid; gap: 10px; }
 .staff-status-form .button { justify-self: start; }
 .staff-messages { margin-bottom: 14px; color: var(--color-muted); font-size: 12px; }
+.official-reply { margin: 12px 0; border-left: 3px solid var(--color-red); border-radius: 4px; padding: 10px 12px; background: var(--color-red-soft); font-size: 12px; overflow-wrap: anywhere; }
+.official-reply p { margin: 5px 0; line-height: 1.5; }
+.official-reply time { color: var(--color-muted); font-size: 10px; }
 @media (max-width: 650px) {
   .staff-feedback-card { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
 }

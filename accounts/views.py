@@ -39,7 +39,9 @@ def register(request):
 def profile(request):
     my_feedback = Feedback.objects.none()
     if request.user.role == User.Role.STUDENT:
-        my_feedback = request.user.feedback_items.select_related('category').order_by('-created_at')
+        my_feedback = request.user.feedback_items.select_related('category').prefetch_related(
+            'official_replies',
+        ).order_by('-created_at')
     return render(request, 'accounts/profile.html', {'my_feedback': my_feedback})
 
 

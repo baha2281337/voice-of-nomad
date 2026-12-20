@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Category, Feedback, StatusHistory, Vote
+from .models import Category, Feedback, OfficialReply, StatusHistory, Vote
 
 
 class FeedbackSubmissionTests(TestCase):
@@ -160,6 +160,7 @@ class StaffStatusTests(TestCase):
         self.assertEqual(self.feedback.status, Feedback.Status.NEW)
         self.assertFalse(StatusHistory.objects.filter(feedback=self.feedback).exists())
 
+
     def test_invalid_or_unchanged_status_does_not_create_history(self):
         self.client.force_login(self.staff)
         url = reverse('feedback:update-status', args=[self.feedback.pk])
@@ -168,3 +169,46 @@ class StaffStatusTests(TestCase):
         self.feedback.refresh_from_db()
         self.assertEqual(self.feedback.status, Feedback.Status.NEW)
         self.assertFalse(StatusHistory.objects.filter(feedback=self.feedback).exists())
+
+
+class OfficialReplyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.student = user_model.objects.create_user(username='reply-student', role=user_model.Role.STUDENT)
+        cls.other = user_model.objects.create_user(username='other-student', role=user_model.Role.STUDENT)
+        cls.staff = user_model.objects.create_user(username='reply-staff', role=user_model.Role.ADMINISTRATOR)
+        cls.feedback = Feedback.objects.create(
+            created_by=cls.student,
+            category=Category.objects.get(slug='infrastructure'),
+            kind=Feedback.Kind.PROBLEM,
+            title='Ремонт окна',
+            description='Нужно заменить стекло.',
+        )
+
+    def test_staff_publishes_reply_visible_in_owner_profile(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse('feedback:official-reply', args=[self.feedback.pk]), {
+            'body': 'Ремонт запланирован.',
+        })
+        self.assertRedirects(response, reverse('accounts:staff-area'))
+        reply = OfficialReply.objects.get(feedback=self.feedback)
+        self.assertEqual(reply.author, self.staff)
+
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(reverse('accounts:profile')), reply.body)
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse('accounts:profile')), reply.body)
+
+    def test_student_cannot_publish_reply(self):
+        self.client.force_login(self.student)
+        response = self.client.post(reverse('feedback:official-reply', args=[self.feedback.pk]), {'body': 'Ответ'})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(OfficialReply.objects.exists())
+
+    def test_empty_reply_is_not_saved(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse('feedback:official-reply', args=[self.feedback.pk]), {'body': '  '})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.assertFalse(OfficialReply.objects.exists())

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.decorators import role_required
 from accounts.models import User
 
-from .forms import FeedbackStatusForm, FeedbackSubmissionForm
+from .forms import FeedbackStatusForm, FeedbackSubmissionForm, OfficialReplyForm
 from .models import Feedback, StatusHistory, Vote
 
 
@@ -102,6 +102,21 @@ def update_status(request, feedback_id):
         else:
             messages.info(request, 'Статус уже установлен.')
     return redirect('accounts:staff-area')
+
+
+@role_required(User.Role.MODERATOR, User.Role.ADMINISTRATOR)
+@require_http_methods(['GET', 'POST'])
+def official_reply(request, feedback_id):
+    feedback = get_object_or_404(Feedback.objects.prefetch_related('official_replies'), pk=feedback_id)
+    form = OfficialReplyForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        reply = form.save(commit=False)
+        reply.feedback = feedback
+        reply.author = request.user
+        reply.save()
+        messages.success(request, 'Официальный ответ опубликован.')
+        return redirect('accounts:staff-area')
+    return render(request, 'feedback/official_reply.html', {'feedback': feedback, 'form': form})
 
 
 @role_required(User.Role.STUDENT)

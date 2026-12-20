@@ -26,6 +26,7 @@
                         <p class="feed-description">{{ item.description|linebreaksbr }}</p>
                         {% if item.location %}<p class="field-hint">Место — {{ item.location }}</p>{% endif %}
                         <time datetime="{{ item.created_at|date:'c' }}">Отправлено {{ item.created_at|date:'j E Y, H:i' }}</time>
+                        <p><a class="text-link" href="{% url 'feedback:official-reply' item.pk %}">Официальные ответы</a></p>
                     </div>
                     <form class="staff-status-form" method="post" action="{% url 'feedback:update-status' item.pk %}">
                         {% csrf_token %}

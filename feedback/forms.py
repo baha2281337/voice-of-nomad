@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Category, Feedback
+from .models import Category, Feedback, OfficialReply
 
 
 class FeedbackSubmissionForm(forms.ModelForm):
@@ -47,3 +47,15 @@ class FeedbackSubmissionForm(forms.ModelForm):
 class FeedbackStatusForm(forms.Form):
     status = forms.ChoiceField(choices=Feedback.Status.choices)
     note = forms.CharField(required=False, max_length=1000)
+
+
+class OfficialReplyForm(forms.ModelForm):
+    body = forms.CharField(
+        label='Текст официального ответа',
+        max_length=5000,
+        widget=forms.Textarea(attrs={'class': 'text-input', 'rows': 5}),
+    )
+
+    class Meta:
+        model = OfficialReply
+        fields = ('body',)
