@@ -20,4 +20,6 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(next_page='design-preview'), name='logout'),
     path('profile/', views.profile, name='profile'),
     path('staff/', views.staff_area, name='staff-area'),
+    path('notifications/', views.notifications, name='notifications'),
+    path('notifications/<int:notification_id>/read/', views.read_notification, name='read-notification'),
 ]

@@ -11,7 +11,7 @@ from accounts.decorators import role_required
 from accounts.models import User
 
 from .forms import FeedbackStatusForm, FeedbackSubmissionForm, OfficialReplyForm
-from .models import Feedback, StatusHistory, Vote
+from .models import Feedback, Notification, StatusHistory, Vote
 
 
 def feedback_with_vote_info(user):
@@ -98,6 +98,12 @@ def update_status(request, feedback_id):
                 changed_by=request.user,
                 note=form.cleaned_data['note'],
             )
+            Notification.objects.create(
+                recipient=feedback.created_by,
+                feedback=feedback,
+                title='Изменён статус обращения',
+                message=f'«{feedback.title}» — {feedback.get_status_display()}.',
+            )
             messages.success(request, 'Статус обращения обновлён.')
         else:
             messages.info(request, 'Статус уже установлен.')
@@ -110,10 +116,17 @@ def official_reply(request, feedback_id):
     feedback = get_object_or_404(Feedback.objects.prefetch_related('official_replies'), pk=feedback_id)
     form = OfficialReplyForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        reply = form.save(commit=False)
-        reply.feedback = feedback
-        reply.author = request.user
-        reply.save()
+        with transaction.atomic():
+            reply = form.save(commit=False)
+            reply.feedback = feedback
+            reply.author = request.user
+            reply.save()
+            Notification.objects.create(
+                recipient=feedback.created_by,
+                feedback=feedback,
+                title='Ответ администрации',
+                message=f'К обращению «{feedback.title}» опубликован ответ.',
+            )
         messages.success(request, 'Официальный ответ опубликован.')
         return redirect('accounts:staff-area')
     return render(request, 'feedback/official_reply.html', {'feedback': feedback, 'form': form})

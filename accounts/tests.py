@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from feedback.models import Category, Feedback
+from feedback.models import Category, Feedback, Notification
 
 
 class StudentProfileTests(TestCase):
@@ -63,3 +63,34 @@ class StudentProfileTests(TestCase):
         response = self.client.get(reverse('accounts:profile'))
 
         self.assertContains(response, 'Вы ещё не отправляли обращений')
+
+
+class NotificationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.student = user_model.objects.create_user(username='notify-student')
+        cls.other = user_model.objects.create_user(username='notify-other')
+        cls.notification = Notification.objects.create(
+            recipient=cls.student, title='Моё уведомление', message='Статус изменён.',
+        )
+        cls.other_notification = Notification.objects.create(
+            recipient=cls.other, title='Чужое уведомление', message='Ответ опубликован.',
+        )
+
+    def test_list_and_read_only_own_notifications(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse('accounts:notifications'))
+        self.assertContains(response, self.notification.title)
+        self.assertNotContains(response, self.other_notification.title)
+        response = self.client.post(reverse('accounts:read-notification', args=[self.notification.pk]))
+        self.assertRedirects(response, reverse('accounts:notifications'))
+        self.notification.refresh_from_db()
+        self.assertIsNotNone(self.notification.read_at)
+
+    def test_cannot_mark_another_users_notification(self):
+        self.client.force_login(self.student)
+        response = self.client.post(reverse('accounts:read-notification', args=[self.other_notification.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.other_notification.refresh_from_db()
+        self.assertIsNone(self.other_notification.read_at)

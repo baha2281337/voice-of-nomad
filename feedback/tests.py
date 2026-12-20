@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Category, Feedback, OfficialReply, StatusHistory, Vote
+from .models import Category, Feedback, Notification, OfficialReply, StatusHistory, Vote
 
 
 class FeedbackSubmissionTests(TestCase):
@@ -149,6 +149,8 @@ class StaffStatusTests(TestCase):
         self.assertEqual(history.previous_status, Feedback.Status.NEW)
         self.assertEqual(history.new_status, Feedback.Status.IN_PROGRESS)
         self.assertEqual(history.changed_by, self.staff)
+        notification = Notification.objects.get(feedback=self.feedback)
+        self.assertEqual(notification.recipient, self.student)
 
     def test_student_cannot_change_status(self):
         self.client.force_login(self.student)
@@ -159,6 +161,7 @@ class StaffStatusTests(TestCase):
         self.feedback.refresh_from_db()
         self.assertEqual(self.feedback.status, Feedback.Status.NEW)
         self.assertFalse(StatusHistory.objects.filter(feedback=self.feedback).exists())
+        self.assertFalse(Notification.objects.filter(feedback=self.feedback).exists())
 
 
     def test_invalid_or_unchanged_status_does_not_create_history(self):
@@ -194,6 +197,7 @@ class OfficialReplyTests(TestCase):
         self.assertRedirects(response, reverse('accounts:staff-area'))
         reply = OfficialReply.objects.get(feedback=self.feedback)
         self.assertEqual(reply.author, self.staff)
+        self.assertTrue(Notification.objects.filter(feedback=self.feedback, recipient=self.student).exists())
 
         self.client.force_login(self.student)
         self.assertContains(self.client.get(reverse('accounts:profile')), reply.body)

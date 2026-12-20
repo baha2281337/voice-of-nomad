@@ -2,13 +2,14 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
 
 from .decorators import role_required
 from .forms import StudentRegistrationForm
 from .models import User
-from feedback.models import Feedback
+from feedback.models import Feedback, Notification
 
 
 @require_http_methods(['GET', 'POST'])
@@ -53,3 +54,20 @@ def staff_area(request):
         'page': page,
         'status_choices': Feedback.Status.choices,
     })
+
+
+@login_required
+def notifications(request):
+    items = Notification.objects.filter(recipient=request.user).select_related('feedback')
+    page = Paginator(items, 20).get_page(request.GET.get('page'))
+    return render(request, 'accounts/notifications.html', {'page': page})
+
+
+@login_required
+@require_POST
+def read_notification(request, notification_id):
+    notification = get_object_or_404(Notification, pk=notification_id, recipient=request.user)
+    if notification.read_at is None:
+        notification.read_at = timezone.now()
+        notification.save(update_fields=('read_at',))
+    return redirect('accounts:notifications')

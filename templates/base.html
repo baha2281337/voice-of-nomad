@@ -29,6 +29,7 @@
                     {% if user.role == 'moderator' or user.role == 'administrator' %}
                         <a class="header-account-link" href="{% url 'accounts:staff-area' %}">Для сотрудников</a>
                     {% endif %}
+                    <a class="header-account-link" href="{% url 'accounts:notifications' %}">Уведомления</a>
                     <a class="header-account-link" href="{% url 'accounts:profile' %}">Мой профиль</a>
                     <form class="logout-form" method="post" action="{% url 'accounts:logout' %}">
                         {% csrf_token %}
