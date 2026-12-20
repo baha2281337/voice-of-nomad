@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
@@ -9,7 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .decorators import role_required
 from .forms import StudentRegistrationForm
 from .models import User
-from feedback.models import Feedback, Notification
+from feedback.models import Category, Feedback, Notification, Vote
 
 
 @require_http_methods(['GET', 'POST'])
@@ -53,6 +54,20 @@ def staff_area(request):
     return render(request, 'accounts/staff_area.html', {
         'page': page,
         'status_choices': Feedback.Status.choices,
+    })
+
+
+@role_required(User.Role.MODERATOR, User.Role.ADMINISTRATOR)
+def staff_statistics(request):
+    status_counts = dict(Feedback.objects.values('status').annotate(total=Count('pk')).values_list('status', 'total'))
+    kind_counts = dict(Feedback.objects.values('kind').annotate(total=Count('pk')).values_list('kind', 'total'))
+    categories = Category.objects.annotate(total=Count('feedback_items')).order_by('-total', 'name')
+    return render(request, 'accounts/statistics.html', {
+        'total': Feedback.objects.count(),
+        'votes': Vote.objects.count(),
+        'statuses': [(label, status_counts.get(value, 0)) for value, label in Feedback.Status.choices],
+        'kinds': [(label, kind_counts.get(value, 0)) for value, label in Feedback.Kind.choices],
+        'categories': categories,
     })
 
 

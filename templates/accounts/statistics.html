@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Статистика обращений{% endblock %}
+
+{% block content %}
+<section class="section-wrap home-section" aria-labelledby="statistics-title">
+    <div class="home-section-heading">
+        <div>
+            <p class="eyebrow">Рабочая зона сотрудников</p>
+            <h1 id="statistics-title">Статистика обращений</h1>
+        </div>
+        <a class="text-link" href="{% url 'accounts:staff-area' %}">К обращениям</a>
+    </div>
+    <div class="home-stats statistics-summary">
+        <article class="home-stat-card"><div><strong>{{ total }}</strong><span>Всего обращений</span></div></article>
+        <article class="home-stat-card"><div><strong>{{ votes }}</strong><span>Голосов</span></div></article>
+    </div>
+    <div class="statistics-grid">
+        <section class="statistics-card" aria-labelledby="status-stats">
+            <h2 id="status-stats">По статусам</h2>
+            <dl>{% for label, count in statuses %}<div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
+        </section>
+        <section class="statistics-card" aria-labelledby="kind-stats">
+            <h2 id="kind-stats">По типам</h2>
+            <dl>{% for label, count in kinds %}<div><dt>{{ label }}</dt><dd>{{ count }}</dd></div>{% endfor %}</dl>
+        </section>
+        <section class="statistics-card" aria-labelledby="category-stats">
+            <h2 id="category-stats">По категориям</h2>
+            <dl>{% for category in categories %}<div><dt>{{ category.name }}</dt><dd>{{ category.total }}</dd></div>{% empty %}<p>Категорий пока нет.</p>{% endfor %}</dl>
+        </section>
+    </div>
+</section>
+{% endblock %}

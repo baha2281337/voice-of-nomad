@@ -511,6 +511,13 @@ select.text-input { appearance: auto; }
 .notification-item p { margin: 0 0 8px; font-size: 12px; }
 .notification-item time { color: var(--color-muted); font-size: 10px; }
 .notification-unread { border-left: 3px solid var(--color-red); }
+.statistics-summary { margin: 0 0 20px; }
+.statistics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; align-items: start; }
+.statistics-card { border: 1px solid var(--color-border); border-radius: 15px; padding: 20px; background: var(--color-white); }
+.statistics-card h2 { margin: 0 0 12px; font-size: 18px; }
+.statistics-card dl { margin: 0; }
+.statistics-card dl div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--color-border); padding: 10px 0; font-size: 12px; }
+.statistics-card dd { margin: 0; font-weight: 700; }
 @media (max-width: 650px) {
   .staff-feedback-card { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
 }

@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from feedback.models import Category, Feedback, Notification
+from feedback.models import Category, Feedback, Notification, Vote
 
 
 class StudentProfileTests(TestCase):
@@ -94,3 +94,35 @@ class NotificationTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.other_notification.refresh_from_db()
         self.assertIsNone(self.other_notification.read_at)
+
+
+class StaffStatisticsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.student = user_model.objects.create_user(username='stats-student', role=user_model.Role.STUDENT)
+        cls.staff = user_model.objects.create_user(username='stats-staff', role=user_model.Role.MODERATOR)
+        cls.category = Category.objects.get(slug='infrastructure')
+        cls.proposal = Feedback.objects.create(
+            created_by=cls.student, category=cls.category, kind=Feedback.Kind.PROPOSAL,
+            title='Новые стулья', description='Предложение.', status=Feedback.Status.RESOLVED,
+        )
+        Feedback.objects.create(
+            created_by=cls.student, category=cls.category, kind=Feedback.Kind.PROBLEM,
+            title='Ремонт', description='Проблема.',
+        )
+        Vote.objects.create(feedback=cls.proposal, user=cls.student)
+
+    def test_staff_sees_aggregated_counts(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse('accounts:staff-statistics'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total'], 2)
+        self.assertEqual(response.context['votes'], 1)
+        self.assertEqual(dict(response.context['statuses'])['Решено'], 1)
+        self.assertEqual(dict(response.context['kinds'])['Проблема'], 1)
+        self.assertEqual(response.context['categories'][0].total, 2)
+
+    def test_student_cannot_open_staff_statistics(self):
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse('accounts:staff-statistics')).status_code, 403)

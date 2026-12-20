@@ -9,7 +9,10 @@
             <p class="eyebrow">Рабочая зона сотрудников</p>
             <h1 id="staff-title">Обработка обращений</h1>
         </div>
-        <span class="section-count">{{ page.paginator.count }} обращений</span>
+        <div class="form-actions">
+            <span class="section-count">{{ page.paginator.count }} обращений</span>
+            <a class="text-link" href="{% url 'accounts:staff-statistics' %}">Статистика →</a>
+        </div>
     </div>
     {% if messages %}
         <div class="staff-messages" aria-live="polite">
