@@ -1,11 +1,12 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User
@@ -57,6 +58,18 @@ def proposals(request):
     ).order_by('-vote_count', '-created_at', '-pk')
     page = Paginator(proposals, 12).get_page(request.GET.get('page'))
     return render(request, 'feedback/proposals.html', {'page': page})
+
+
+@login_required
+@require_GET
+def my_feedback_detail(request, feedback_id):
+    feedback = get_object_or_404(
+        Feedback.objects.select_related('category').prefetch_related('official_replies'),
+        pk=feedback_id,
+        created_by=request.user,
+    )
+    history = feedback.status_history.order_by('changed_at', 'pk')
+    return render(request, 'feedback/detail.html', {'feedback': feedback, 'history': history})
 
 
 @role_required(User.Role.STUDENT)

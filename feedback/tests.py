@@ -216,3 +216,39 @@ class OfficialReplyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['form'].errors)
         self.assertFalse(OfficialReply.objects.exists())
+
+
+class FeedbackDetailTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.owner = user_model.objects.create_user(username='detail-owner')
+        cls.other = user_model.objects.create_user(username='detail-other')
+        cls.feedback = Feedback.objects.create(
+            created_by=cls.owner,
+            category=Category.objects.get(slug='infrastructure'),
+            kind=Feedback.Kind.PROBLEM,
+            title='Ремонт двери',
+            description='Дверь не закрывается.',
+        )
+        StatusHistory.objects.create(
+            feedback=cls.feedback, new_status=Feedback.Status.NEW, changed_by=cls.owner,
+            note='Внутренний комментарий',
+        )
+
+    def test_owner_sees_status_history(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse('feedback:my-detail', args=[self.feedback.pk]))
+        self.assertContains(response, self.feedback.title)
+        self.assertContains(response, 'История статусов')
+        self.assertContains(response, 'Новое')
+        self.assertNotContains(response, 'Внутренний комментарий')
+
+    def test_other_student_cannot_open_detail(self):
+        self.client.force_login(self.other)
+        response = self.client.get(reverse('feedback:my-detail', args=[self.feedback.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_detail_requires_login(self):
+        url = reverse('feedback:my-detail', args=[self.feedback.pk])
+        self.assertRedirects(self.client.get(url), f"{reverse('accounts:login')}?next={url}")

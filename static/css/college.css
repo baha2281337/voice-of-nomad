@@ -507,6 +507,9 @@ select.text-input { appearance: auto; }
 .official-reply { margin: 12px 0; border-left: 3px solid var(--color-red); border-radius: 4px; padding: 10px 12px; background: var(--color-red-soft); font-size: 12px; overflow-wrap: anywhere; }
 .official-reply p { margin: 5px 0; line-height: 1.5; }
 .official-reply time { color: var(--color-muted); font-size: 10px; }
+.status-history { padding-left: 20px; }
+.status-history li { padding: 5px 0; font-size: 12px; }
+.status-history time { color: var(--color-muted); font-size: 10px; }
 .notification-item h2 { margin: 0 0 5px; font-size: 16px; }
 .notification-item p { margin: 0 0 8px; font-size: 12px; }
 .notification-item time { color: var(--color-muted); font-size: 10px; }

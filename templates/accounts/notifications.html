@@ -19,6 +19,9 @@
                         <h2>{{ item.title }}</h2>
                         <p>{{ item.message }}</p>
                         <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'j E Y, H:i' }}</time>
+                        {% if item.feedback and item.feedback.created_by_id == user.pk %}
+                            <p><a class="text-link" href="{% url 'feedback:my-detail' item.feedback.pk %}">Открыть обращение</a></p>
+                        {% endif %}
                     </div>
                     {% if item.read_at %}
                         <span class="field-hint">Прочитано</span>

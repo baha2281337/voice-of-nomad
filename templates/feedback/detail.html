@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ feedback.title }}{% endblock %}
+
+{% block content %}
+<section class="section-wrap auth-wrap" aria-labelledby="detail-title">
+    <div class="auth-card auth-card-wide">
+        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Моё обращение</p>
+        <h1 class="auth-title" id="detail-title">{{ feedback.title }}</h1>
+        <p class="auth-intro">{{ feedback.get_kind_display }} · {{ feedback.category.name }}</p>
+        <p>{{ feedback.description|linebreaksbr }}</p>
+        {% if feedback.location %}<p>Место — {{ feedback.location }}</p>{% endif %}
+        <dl class="profile-details">
+            <div><dt>Текущий статус</dt><dd>{{ feedback.get_status_display }}</dd></div>
+            <div><dt>Отправлено</dt><dd>{{ feedback.created_at|date:'j E Y, H:i' }}</dd></div>
+        </dl>
+        <section class="profile-feedback" aria-labelledby="history-title">
+            <h2 id="history-title">История статусов</h2>
+            {% if history %}
+                <ol class="status-history">
+                    {% for entry in history %}
+                        <li><strong>{{ entry.get_new_status_display }}</strong> <time datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:'j E Y, H:i' }}</time></li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="field-hint">История статусов пока пуста.</p>
+            {% endif %}
+        </section>
+        <section class="profile-feedback" aria-labelledby="replies-title">
+            <h2 id="replies-title">Ответы администрации</h2>
+            {% for reply in feedback.official_replies.all %}
+                <div class="official-reply">
+                    <p>{{ reply.body|linebreaksbr }}</p>
+                    <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:'j E Y, H:i' }}</time>
+                </div>
+            {% empty %}
+                <p class="field-hint">Ответов пока нет.</p>
+            {% endfor %}
+        </section>
+        <a class="button button-secondary" href="{% url 'accounts:profile' %}">К моим обращениям</a>
+    </div>
+</section>
+{% endblock %}
