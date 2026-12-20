@@ -42,3 +42,8 @@ class FeedbackSubmissionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['category'].queryset = Category.objects.filter(is_active=True)
+
+
+class FeedbackStatusForm(forms.Form):
+    status = forms.ChoiceField(choices=Feedback.Status.choices)
+    note = forms.CharField(required=False, max_length=1000)

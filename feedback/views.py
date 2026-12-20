@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.decorators import role_required
 from accounts.models import User
 
-from .forms import FeedbackSubmissionForm
+from .forms import FeedbackStatusForm, FeedbackSubmissionForm
 from .models import Feedback, StatusHistory, Vote
 
 
@@ -74,6 +74,34 @@ def vote_for_proposal(request, feedback_id):
     if page.isascii() and page.isdigit() and len(page) <= 8 and int(page) > 0:
         return redirect(f"{reverse('feedback:proposals')}?page={page}")
     return redirect('feedback:proposals')
+
+
+@role_required(User.Role.MODERATOR, User.Role.ADMINISTRATOR)
+@require_POST
+def update_status(request, feedback_id):
+    form = FeedbackStatusForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, 'Не удалось изменить статус. Проверьте введённые данные.')
+        return redirect('accounts:staff-area')
+
+    with transaction.atomic():
+        feedback = get_object_or_404(Feedback.objects.select_for_update(), pk=feedback_id)
+        status = form.cleaned_data['status']
+        if feedback.status != status:
+            previous_status = feedback.status
+            feedback.status = status
+            feedback.save(update_fields=('status', 'updated_at'))
+            StatusHistory.objects.create(
+                feedback=feedback,
+                previous_status=previous_status,
+                new_status=status,
+                changed_by=request.user,
+                note=form.cleaned_data['note'],
+            )
+            messages.success(request, 'Статус обращения обновлён.')
+        else:
+            messages.info(request, 'Статус уже установлен.')
+    return redirect('accounts:staff-area')
 
 
 @role_required(User.Role.STUDENT)

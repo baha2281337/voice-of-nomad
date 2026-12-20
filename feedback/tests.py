@@ -117,3 +117,54 @@ class ProposalVotingTests(TestCase):
         self.assertContains(response, 'Убрать голос')
         self.assertNotContains(response, self.problem.title)
         self.assertTrue(response.context['page'].object_list[0].user_has_voted)
+
+
+class StaffStatusTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        user_model = get_user_model()
+        cls.student = user_model.objects.create_user(username='student', role=user_model.Role.STUDENT)
+        cls.staff = user_model.objects.create_user(username='staff', role=user_model.Role.MODERATOR)
+        cls.feedback = Feedback.objects.create(
+            created_by=cls.student,
+            category=Category.objects.get(slug='infrastructure'),
+            kind=Feedback.Kind.PROBLEM,
+            title='Ремонт аудитории',
+            description='Нужен ремонт.',
+        )
+
+    def test_staff_can_view_and_update_status(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse('accounts:staff-area'))
+        self.assertContains(response, self.feedback.title)
+
+        response = self.client.post(reverse('feedback:update-status', args=[self.feedback.pk]), {
+            'status': Feedback.Status.IN_PROGRESS,
+            'note': 'Передано на рассмотрение.',
+        })
+        self.assertRedirects(response, reverse('accounts:staff-area'))
+        self.feedback.refresh_from_db()
+        self.assertEqual(self.feedback.status, Feedback.Status.IN_PROGRESS)
+        history = StatusHistory.objects.get(feedback=self.feedback)
+        self.assertEqual(history.previous_status, Feedback.Status.NEW)
+        self.assertEqual(history.new_status, Feedback.Status.IN_PROGRESS)
+        self.assertEqual(history.changed_by, self.staff)
+
+    def test_student_cannot_change_status(self):
+        self.client.force_login(self.student)
+        response = self.client.post(reverse('feedback:update-status', args=[self.feedback.pk]), {
+            'status': Feedback.Status.RESOLVED,
+        })
+        self.assertEqual(response.status_code, 403)
+        self.feedback.refresh_from_db()
+        self.assertEqual(self.feedback.status, Feedback.Status.NEW)
+        self.assertFalse(StatusHistory.objects.filter(feedback=self.feedback).exists())
+
+    def test_invalid_or_unchanged_status_does_not_create_history(self):
+        self.client.force_login(self.staff)
+        url = reverse('feedback:update-status', args=[self.feedback.pk])
+        for status in ('unknown', Feedback.Status.NEW):
+            self.client.post(url, {'status': status})
+        self.feedback.refresh_from_db()
+        self.assertEqual(self.feedback.status, Feedback.Status.NEW)
+        self.assertFalse(StatusHistory.objects.filter(feedback=self.feedback).exists())

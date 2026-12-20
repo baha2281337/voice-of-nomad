@@ -1,16 +1,60 @@
 {% extends 'base.html' %}
 
-{% block title %}Рабочая зона{% endblock %}
+{% block title %}Обработка обращений{% endblock %}
 
 {% block content %}
-<section class="section-wrap auth-wrap" aria-labelledby="staff-title">
-    <div class="auth-card profile-card">
-        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Доступ сотрудников</p>
-        <h1 class="auth-title" id="staff-title">Рабочая зона</h1>
-        <p class="auth-intro">Ваша роль проверена сервером. Инструменты рассмотрения обращений появятся на этапе административной панели.</p>
-        <dl class="profile-details">
-            <div><dt>Текущая роль</dt><dd>{{ user.get_role_display }}</dd></div>
-        </dl>
+<section class="section-wrap home-section" aria-labelledby="staff-title">
+    <div class="home-section-heading">
+        <div>
+            <p class="eyebrow">Рабочая зона сотрудников</p>
+            <h1 id="staff-title">Обработка обращений</h1>
+        </div>
+        <span class="section-count">{{ page.paginator.count }} обращений</span>
     </div>
+    {% if messages %}
+        <div class="staff-messages" aria-live="polite">
+            {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+        </div>
+    {% endif %}
+    {% if page.object_list %}
+        <div class="staff-feedback-list">
+            {% for item in page %}
+                <article class="staff-feedback-card">
+                    <div class="staff-feedback-copy">
+                        <p class="feed-kind">{{ item.get_kind_display }} · {{ item.category.name }}</p>
+                        <h2>{{ item.title }}</h2>
+                        <p class="feed-description">{{ item.description|linebreaksbr }}</p>
+                        {% if item.location %}<p class="field-hint">Место — {{ item.location }}</p>{% endif %}
+                        <time datetime="{{ item.created_at|date:'c' }}">Отправлено {{ item.created_at|date:'j E Y, H:i' }}</time>
+                    </div>
+                    <form class="staff-status-form" method="post" action="{% url 'feedback:update-status' item.pk %}">
+                        {% csrf_token %}
+                        <div class="field-group">
+                            <label for="status-{{ item.pk }}">Статус</label>
+                            <select class="text-input" id="status-{{ item.pk }}" name="status" required>
+                                {% for value, label in status_choices %}
+                                    <option value="{{ value }}"{% if value == item.status %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label for="note-{{ item.pk }}">Комментарий к изменению</label>
+                            <textarea class="text-input" id="note-{{ item.pk }}" name="note" maxlength="1000" rows="2"></textarea>
+                        </div>
+                        <button class="button button-primary" type="submit">Сохранить статус</button>
+                    </form>
+                </article>
+            {% endfor %}
+        </div>
+        {% if page.has_other_pages %}
+            <nav class="proposal-pagination" aria-label="Страницы обращений">
+                {% if page.has_previous %}<a class="text-link" href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+                <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a class="text-link" href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="home-empty-state"><strong>Обращений пока нет</strong></div>
+    {% endif %}
 </section>
 {% endblock %}

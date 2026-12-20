@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -44,4 +45,9 @@ def profile(request):
 
 @role_required(User.Role.MODERATOR, User.Role.ADMINISTRATOR)
 def staff_area(request):
-    return render(request, 'accounts/staff_area.html')
+    items = Feedback.objects.select_related('category').order_by('-created_at', '-pk')
+    page = Paginator(items, 15).get_page(request.GET.get('page'))
+    return render(request, 'accounts/staff_area.html', {
+        'page': page,
+        'status_choices': Feedback.Status.choices,
+    })
