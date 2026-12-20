@@ -1,8 +1,11 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count
-from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods
+from django.db.models import Count, Exists, OuterRef
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User
@@ -11,11 +14,20 @@ from .forms import FeedbackSubmissionForm
 from .models import Feedback, StatusHistory, Vote
 
 
-def home(request):
+def feedback_with_vote_info(user):
     feedback_with_votes = Feedback.objects.select_related(
         'category',
         'created_by',
     ).annotate(vote_count=Count('votes'))
+    if user.is_authenticated:
+        feedback_with_votes = feedback_with_votes.annotate(
+            user_has_voted=Exists(Vote.objects.filter(feedback=OuterRef('pk'), user=user)),
+        )
+    return feedback_with_votes
+
+
+def home(request):
+    feedback_with_votes = feedback_with_vote_info(request.user)
 
     context = {
         'total_count': Feedback.objects.count(),
@@ -37,6 +49,31 @@ def home(request):
         ).order_by('-updated_at')[:3],
     }
     return render(request, 'home.html', context)
+
+
+def proposals(request):
+    proposals = feedback_with_vote_info(request.user).filter(
+        kind=Feedback.Kind.PROPOSAL,
+    ).order_by('-vote_count', '-created_at', '-pk')
+    page = Paginator(proposals, 12).get_page(request.GET.get('page'))
+    return render(request, 'feedback/proposals.html', {'page': page})
+
+
+@role_required(User.Role.STUDENT)
+@require_POST
+def vote_for_proposal(request, feedback_id):
+    feedback = get_object_or_404(Feedback, pk=feedback_id, kind=Feedback.Kind.PROPOSAL)
+    action = request.POST.get('action')
+    if action == 'vote':
+        Vote.objects.get_or_create(feedback=feedback, user=request.user)
+    elif action == 'remove':
+        Vote.objects.filter(feedback=feedback, user=request.user).delete()
+    else:
+        return HttpResponseBadRequest('Неизвестное действие.')
+    page = request.POST.get('page', '')
+    if page.isascii() and page.isdigit() and len(page) <= 8 and int(page) > 0:
+        return redirect(f"{reverse('feedback:proposals')}?page={page}")
+    return redirect('feedback:proposals')
 
 
 @role_required(User.Role.STUDENT)

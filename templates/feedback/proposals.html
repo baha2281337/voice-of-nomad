@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Предложения{% endblock %}
+
+{% block content %}
+<section class="section-wrap home-section" aria-labelledby="proposals-title">
+    <div class="home-section-heading">
+        <div>
+            <p class="eyebrow">Идеи студентов</p>
+            <h1 id="proposals-title">Предложения</h1>
+        </div>
+        <a class="text-link" href="{% url 'home' %}#popular">На главную</a>
+    </div>
+    {% if page.object_list %}
+        <div class="home-card-grid home-card-grid-three">
+            {% for item in page %}
+                <article class="feed-card feed-card-compact">
+                    <div class="feed-card-meta">
+                        <span class="category-label">{{ item.category.name }}</span>
+                        <span class="feed-votes" aria-label="Голосов: {{ item.vote_count }}">♡ {{ item.vote_count }}</span>
+                    </div>
+                    <h2>{{ item.title }}</h2>
+                    <p class="feed-description">{{ item.description|truncatechars:180 }}</p>
+                    <span class="feed-author">{% if item.is_anonymous %}Анонимно{% else %}{{ item.created_by.get_full_name|default:item.created_by.username }}{% endif %}</span>
+                    {% include 'feedback/vote_button.html' %}
+                </article>
+            {% endfor %}
+        </div>
+        {% if page.has_other_pages %}
+            <nav class="proposal-pagination" aria-label="Страницы предложений">
+                {% if page.has_previous %}<a class="text-link" href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+                <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a class="text-link" href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="home-empty-state"><strong>Предложений пока нет</strong></div>
+    {% endif %}
+</section>
+{% endblock %}

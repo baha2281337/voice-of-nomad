@@ -492,6 +492,10 @@ select.text-input { appearance: auto; }
 .feed-card-footer time { margin-left: auto; }
 .feed-votes { color: #625c5c; font-size: 10px; white-space: nowrap; }
 .feed-card-compact { min-height: 185px; }
+.proposal-vote { margin-top: 12px; }
+.proposal-vote .button { min-height: 34px; }
+.proposal-login { display: inline-block; margin-top: 12px; }
+.proposal-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 22px; color: var(--color-muted); font-size: 11px; }
 .feed-author { margin-top: auto; color: var(--color-muted); font-size: 10px; }
 .resolved-card { border-left: 3px solid #83b597; }
 .status-rejected { background: #f2eeee; color: #6d6262; }

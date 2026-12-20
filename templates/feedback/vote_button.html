@@ -1,0 +1,13 @@
+{% if user.is_authenticated and user.role == 'student' %}
+    <form class="proposal-vote" method="post" action="{% url 'feedback:vote' item.pk %}">
+        {% csrf_token %}
+        {% if page %}<input type="hidden" name="page" value="{{ page.number }}">{% endif %}
+        {% if item.user_has_voted %}
+            <button class="button button-secondary" type="submit" name="action" value="remove">Убрать голос</button>
+        {% else %}
+            <button class="button button-primary" type="submit" name="action" value="vote">Поддержать</button>
+        {% endif %}
+    </form>
+{% elif not user.is_authenticated %}
+    <a class="text-link proposal-login" href="{% url 'accounts:login' %}?next={% url 'feedback:proposals' %}">Войти, чтобы поддержать</a>
+{% endif %}

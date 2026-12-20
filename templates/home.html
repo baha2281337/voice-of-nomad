@@ -97,6 +97,7 @@
             <p class="eyebrow">Идеи студентов</p>
             <h2 id="popular-title">Популярные предложения</h2>
         </div>
+        <a class="text-link" href="{% url 'feedback:proposals' %}">Все предложения →</a>
     </div>
     {% if popular_proposals %}
         <div class="home-card-grid home-card-grid-three">
@@ -106,6 +107,7 @@
                     <h3>{{ item.title }}</h3>
                     <p class="feed-description">{{ item.description|truncatechars:125 }}</p>
                     <span class="feed-author">{% if item.is_anonymous %}Анонимно{% else %}{{ item.created_by.get_full_name|default:item.created_by.username }}{% endif %}</span>
+                    {% include 'feedback/vote_button.html' %}
                 </article>
             {% endfor %}
         </div>

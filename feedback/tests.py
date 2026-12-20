@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Category, Feedback, StatusHistory
+from .models import Category, Feedback, StatusHistory, Vote
 
 
 class FeedbackSubmissionTests(TestCase):
@@ -71,3 +71,49 @@ class FeedbackSubmissionTests(TestCase):
         response = self.client.get(reverse('feedback:create'))
 
         self.assertEqual(response.status_code, 403)
+
+
+class ProposalVotingTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.student = get_user_model().objects.create_user(username='voter', role='student')
+        cls.category = Category.objects.get(slug='infrastructure')
+        cls.proposal = Feedback.objects.create(
+            created_by=cls.student,
+            category=cls.category,
+            kind=Feedback.Kind.PROPOSAL,
+            title='Новые столы',
+            description='Предложение заменить столы.',
+        )
+        cls.problem = Feedback.objects.create(
+            created_by=cls.student,
+            category=cls.category,
+            kind=Feedback.Kind.PROBLEM,
+            title='Сломанный стол',
+            description='Нужен ремонт.',
+        )
+
+    def test_student_can_vote_once_and_remove_vote(self):
+        self.client.force_login(self.student)
+        url = reverse('feedback:vote', args=[self.proposal.pk])
+        for _ in range(2):
+            response = self.client.post(url, {'action': 'vote'})
+            self.assertRedirects(response, reverse('feedback:proposals'))
+        self.assertEqual(Vote.objects.filter(feedback=self.proposal, user=self.student).count(), 1)
+
+        self.client.post(url, {'action': 'remove'})
+        self.assertFalse(Vote.objects.filter(feedback=self.proposal, user=self.student).exists())
+
+    def test_only_proposals_can_receive_votes(self):
+        self.client.force_login(self.student)
+        response = self.client.post(reverse('feedback:vote', args=[self.problem.pk]), {'action': 'vote'})
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(Vote.objects.exists())
+
+    def test_proposal_list_shows_vote_state_and_excludes_problems(self):
+        Vote.objects.create(feedback=self.proposal, user=self.student)
+        self.client.force_login(self.student)
+        response = self.client.get(reverse('feedback:proposals'))
+        self.assertContains(response, 'Убрать голос')
+        self.assertNotContains(response, self.problem.title)
+        self.assertTrue(response.context['page'].object_list[0].user_has_voted)
